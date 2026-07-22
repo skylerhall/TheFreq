@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Freq</title>
+<style>
+  :root{
+    --chassis:#17181C; --panel:#1F2126; --panel-2:#26282E; --line:#33363E;
+    --ink:#E8E6E0; --ink-dim:#9A9890; --amber:#E8A33D; --amber-dim:#8a6524;
+    --teal:#5FB7A5; --red:#D96A5B;
+    --mono:ui-monospace,'SF Mono','Cascadia Mono',Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,'Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--chassis);color:var(--ink);font-family:var(--sans);min-height:100vh}
+  header{display:flex;align-items:baseline;gap:14px;padding:20px 28px;border-bottom:1px solid var(--line)}
+  header h1{font-size:17px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+  header h1 b{color:var(--amber)}
+  header .tag{font-family:var(--mono);font-size:11px;color:var(--ink-dim)}
+  main{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 62px)}
+  @media(max-width:760px){main{grid-template-columns:1fr}}
+
+  aside{border-right:1px solid var(--line);padding:22px;background:var(--panel)}
+  .label{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:10px}
+  aside input[type=text]{width:100%;background:var(--chassis);border:1px solid var(--line);color:var(--ink);
+    font-family:var(--mono);font-size:12px;padding:10px;border-radius:4px}
+  aside input[type=text]:focus{outline:2px solid var(--amber);outline-offset:1px}
+  button{background:var(--panel-2);border:1px solid var(--line);color:var(--ink);padding:9px 14px;
+    border-radius:4px;font-family:var(--mono);font-size:12px;cursor:pointer;letter-spacing:.06em}
+  button:hover{border-color:var(--amber)}
+  button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+  button.primary{background:var(--amber);color:#1a1200;border-color:var(--amber);font-weight:700}
+  .stack{display:flex;flex-direction:column;gap:10px;margin-bottom:26px}
+  .stat{font-family:var(--mono);font-size:12px;color:var(--ink-dim)}
+  .stat b{color:var(--ink)}
+  progress{width:100%;height:6px;accent-color:var(--amber)}
+  .weights label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin:12px 0 4px}
+  .weights input[type=range]{width:100%;accent-color:var(--amber)}
+  #lib-drop{border:1.5px dashed var(--line);border-radius:6px;padding:18px 10px;text-align:center;cursor:pointer;
+    transition:border-color .15s, background .15s}
+  #lib-drop.over{border-color:var(--amber);background:#221d12}
+  #lib-drop p{color:var(--ink-dim);font-size:12px;font-family:var(--mono)}
+  .cat-row{display:flex;justify-content:space-between}
+  .cat-row b{color:var(--ink)}
+
+  section{padding:26px 30px}
+  #drop{border:1.5px dashed var(--line);border-radius:8px;padding:34px;text-align:center;
+    transition:border-color .15s, background .15s;cursor:pointer}
+  #drop.over{border-color:var(--amber);background:#221d12}
+  #drop p{color:var(--ink-dim);font-size:14px}
+  #drop p b{color:var(--ink)}
+  #ref-readout{display:none;margin-top:6px}
+  #ref-readout.on{display:block}
+  .readout-grid{display:flex;gap:26px;flex-wrap:wrap;justify-content:center;font-family:var(--mono);margin-top:14px}
+  .readout-grid .cell{text-align:center}
+  .readout-grid .v{font-size:22px;color:var(--amber);font-weight:700}
+  .readout-grid .k{font-size:10px;letter-spacing:.16em;color:var(--ink-dim);text-transform:uppercase;margin-top:2px}
+  .chroma{display:flex;gap:5px;align-items:flex-end;height:56px;justify-content:center;margin-top:18px}
+  .chroma .bar{width:20px;background:var(--amber-dim);border-radius:2px 2px 0 0;position:relative;transition:height .4s ease}
+  .chroma .bar.hot{background:var(--amber);box-shadow:0 0 10px rgba(232,163,61,.45)}
+  .chroma .bar span{position:absolute;bottom:-16px;left:0;right:0;font-family:var(--mono);font-size:9px;color:var(--ink-dim)}
+  #ref-name{font-family:var(--mono);font-size:12px;color:var(--teal);margin-top:6px;word-break:break-all}
+  #url-row{display:flex;gap:8px;margin-top:10px}
+  #url-row input{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--ink);
+    font-family:var(--mono);font-size:12px;padding:10px;border-radius:4px}
+  #url-row input:focus{outline:2px solid var(--amber);outline-offset:1px}
+  #ref-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .ref-chip{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
+    border-radius:20px;padding:6px 8px;font-family:var(--mono);font-size:11px;cursor:pointer;
+    color:var(--ink-dim);max-width:300px}
+  .ref-chip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ref-chip:hover{border-color:var(--amber)}
+  .ref-chip.active{border-color:var(--amber);color:var(--ink);background:#221d12}
+  .ref-chip .x{border:none;background:none;color:var(--ink-dim);cursor:pointer;font-size:13px;padding:2px 6px}
+  .ref-chip .x:hover{color:var(--red)}
+  .ref-chip .play,.ref-chip .stop{width:22px;height:22px;font-size:9px;flex-shrink:0}
+
+  #spec-wrap{margin-top:22px;display:none}
+  #spec-wrap.on{display:block}
+  #spec-img{width:100%;border:1px solid var(--line);border-radius:6px;display:block}
+  .structure-bar{display:flex;height:18px;margin-top:6px;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+  .structure-bar div{height:100%}
+  .structure-bar .low{background:#3a3d45}.structure-bar .mid{background:var(--amber-dim)}.structure-bar .high{background:var(--amber)}
+
+  #gen-panel{margin-top:30px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px}
+  #gen-panel .row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin-top:12px}
+  #gen-panel .field{display:flex;flex-direction:column;gap:4px}
+  #gen-panel .field label{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim)}
+  #gen-panel input[type=number]{width:84px;background:var(--chassis);border:1px solid var(--line);color:var(--ink);
+    font-family:var(--mono);font-size:12px;padding:8px;border-radius:4px}
+  #gen-panel input[type=range]{width:120px;accent-color:var(--amber)}
+  #g-prompt{width:100%;background:var(--chassis);border:1px solid var(--line);color:var(--ink);
+    font-family:var(--mono);font-size:12px;padding:10px;border-radius:4px;resize:vertical}
+  #g-prompt:focus{outline:2px solid var(--amber);outline-offset:1px}
+  #console-row{display:flex;gap:8px;margin-top:8px;align-items:stretch}
+  #console-row textarea{flex:1}
+  #console-log{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;margin-top:6px}
+  .con-entry{font-family:var(--mono);font-size:11px;border-left:2px solid var(--line);padding:4px 10px}
+  .con-entry .q{color:var(--ink)}
+  .con-entry .a{color:var(--teal)}
+  .con-entry.err .a{color:var(--red)}
+  #gen-head{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+  #gen-out{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+  .gen-item{display:flex;align-items:center;gap:10px;background:var(--chassis);border:1px solid var(--line);
+    border-radius:6px;padding:10px 12px;font-family:var(--mono);font-size:12px;flex-wrap:wrap}
+  .gen-item .meta{color:var(--ink-dim)}
+  .gen-item a{color:var(--teal)}
+  .m-play{width:auto;padding:0 8px;border-radius:14px;font-size:9px}
+  .fb{width:28px;height:28px;border-radius:50%;padding:0;font-size:12px;margin-left:2px}
+
+  #results{margin-top:30px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);
+    text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  td{padding:9px 10px;border-bottom:1px solid #23252b;vertical-align:middle}
+  tr:hover td{background:var(--panel)}
+  td.mono{font-family:var(--mono);font-size:12px}
+  td .fold{color:var(--ink-dim);font-size:11px;display:block;font-family:var(--mono);
+    max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vu{display:inline-flex;gap:2px;vertical-align:middle}
+  .vu i{width:6px;height:12px;background:#2c2f36;border-radius:1px}
+  .vu i.lit{background:var(--amber)}
+  .vu i.lit.top{background:var(--teal)}
+  .score-num{font-family:var(--mono);color:var(--amber);margin-left:8px}
+  .play{width:30px;height:30px;border-radius:50%;padding:0;line-height:0}
+  .stop{width:30px;height:30px;border-radius:50%;padding:0;line-height:0;font-size:10px}
+  .play.playing{background:var(--amber);color:#1a1200;border-color:var(--amber)}
+  .msg{font-family:var(--mono);font-size:12px;color:var(--ink-dim);padding:14px 0}
+  .msg.err{color:var(--red)}
+  @media (prefers-reduced-motion: reduce){ .chroma .bar{transition:none} }
+</style>
+</head>
+<body>
+<header>
+  <h1>The <b>Freq</b></h1>
+  <span class="tag">Neural Bass-Music Engine · reference-driven · local</span>
+</header>
+<main>
+  <aside>
+    <div class="label">Library</div>
+    <div class="stack">
+      <div id="lib-drop" role="button" tabindex="0" aria-label="Drop sample files or folders to add to library">
+        <p>Drop samples or folders here</p>
+      </div>
+      <div class="stat" id="up-stat" hidden></div>
+      <input type="text" id="lib-path" placeholder="or /path/to/your/samples" aria-label="Sample library folder path">
+      <button id="btn-index">Index library</button>
+      <progress id="idx-prog" value="0" max="1" hidden></progress>
+      <div class="stat" id="idx-stat">No index yet</div>
+    </div>
+
+    <div class="label">Learned classifier</div>
+    <div class="stack">
+      <button id="btn-train">Train on library</button>
+      <button id="btn-apply">Apply to unlabeled</button>
+      <div class="stat" id="ml-stat">Not trained yet</div>
+    </div>
+
+    <div class="label">Neural training</div>
+    <div class="stack">
+      <button id="btn-export">Export dataset</button>
+      <div class="stat" id="export-stat">Not exported yet</div>
+      <details><summary style="font-family:var(--mono);font-size:11px;color:var(--ink-dim);cursor:pointer">How to train (Stage 0)</summary>
+        <div style="font-size:11px;font-family:var(--mono);color:var(--ink-dim);margin-top:8px;line-height:1.6">
+          Export here, then move ~/.samplematch/export to a CUDA GPU
+          (rented or your own) and run train/train_lora.py — see
+          train/README.md for exact commands. Copy the resulting
+          adapter into ~/.samplematch/models/lora_adapter/ and it
+          loads automatically.
+        </div>
+      </details>
+    </div>
+
+    <div class="label">Data sources</div>
+    <div class="stack" id="data-panel">
+      <input type="text" id="fs-key" placeholder="Freesound API key" aria-label="Freesound API key">
+      <input type="text" id="fs-query" placeholder="search: e.g. 808 kick, vinyl crackle" aria-label="Freesound search query">
+      <button id="btn-fs">Fetch from Freesound</button>
+      <input type="text" id="jm-id" placeholder="Jamendo client_id" aria-label="Jamendo client id">
+      <input type="text" id="jm-query" placeholder="tags: e.g. hiphop, ambient" aria-label="Jamendo tags">
+      <button id="btn-jm">Fetch from Jamendo</button>
+      <div class="stat" id="data-stat"></div>
+      <details><summary style="font-family:var(--mono);font-size:11px;color:var(--ink-dim);cursor:pointer">Open datasets &amp; ledger</summary>
+        <div id="datasets" style="font-size:11px;font-family:var(--mono);color:var(--ink-dim);margin-top:8px;line-height:1.6"></div>
+      </details>
+    </div>
+
+    <div class="label">Categories</div>
+    <div class="stack" id="cats" style="font-family:var(--mono);font-size:11px;color:var(--ink-dim);gap:4px">
+      <span>—</span>
+    </div>
+
+    <div class="label">Match weights</div>
+    <div class="weights">
+      <label>Timbre <span id="wv-t">0.50</span></label>
+      <input type="range" id="w-timbre" min="0" max="1" step="0.05" value="0.5" aria-label="Timbre weight">
+      <label>Key <span id="wv-k">0.25</span></label>
+      <input type="range" id="w-key" min="0" max="1" step="0.05" value="0.25" aria-label="Key weight">
+      <label>Tempo <span id="wv-p">0.25</span></label>
+      <input type="range" id="w-tempo" min="0" max="1" step="0.05" value="0.25" aria-label="Tempo weight">
+      <div style="margin-top:14px"><button id="btn-rematch">Re-rank</button></div>
+    </div>
+  </aside>
+
+  <section>
+    <div id="drop" role="button" tabindex="0" aria-label="Drop reference songs or click to browse">
+      <p><b>Drop reference songs</b> — multiple files welcome, or click to browse</p>
+      <div id="ref-readout">
+        <div id="ref-name"></div>
+        <div class="readout-grid">
+          <div class="cell"><div class="v" id="r-tempo">—</div><div class="k">BPM</div></div>
+          <div class="cell"><div class="v" id="r-key">—</div><div class="k">Key</div></div>
+          <div class="cell"><div class="v" id="r-bright">—</div><div class="k">Centroid Hz</div></div>
+          <div class="cell"><div class="v" id="r-perc">—</div><div class="k">Percussive</div></div>
+        </div>
+        <div class="chroma" id="chroma" aria-hidden="true"></div>
+      </div>
+    </div>
+    <input type="file" id="file-input" accept="audio/*" multiple hidden>
+
+    <div id="url-row">
+      <input type="text" id="url-input" placeholder="…or paste a link — direct audio URL or a streaming page (YouTube, SoundCloud, Bandcamp…)"
+        aria-label="Reference song URL">
+      <button id="btn-url">Fetch</button>
+    </div>
+
+    <div id="ref-list" aria-label="Reference songs"></div>
+
+    <div id="spec-wrap">
+      <div class="label">Reference spectrogram &amp; structure</div>
+      <img id="spec-img" alt="Mel spectrogram of reference with section boundaries">
+      <div class="structure-bar" id="struct-bar" title="Detected sections by energy"></div>
+    </div>
+
+    <div id="gen-panel">
+      <div class="label">Prompt console</div>
+      <div id="console-log" aria-live="polite"></div>
+      <div id="console-row">
+        <textarea id="g-prompt" rows="2"
+          placeholder="Tell the app what to do — “dark sparse loop at 140, heavy swing” · “make a 2 minute chill song” · “rerank focusing on timbre, ignore tempo”"
+          aria-label="Prompt console input"></textarea>
+        <button class="primary" id="btn-run">Run</button>
+      </div>
+
+      <div class="label" style="margin-top:20px">Manual controls</div>
+      <div class="row">
+        <div class="field"><label>Engine</label>
+          <select id="g-mode" aria-label="Generation engine" style="background:var(--chassis);border:1px solid var(--line);color:var(--ink);font-family:var(--mono);font-size:12px;padding:8px;border-radius:4px">
+            <option value="samples">Samples</option>
+            <option value="hybrid">Hybrid (neural bed + sample drums)</option>
+            <option value="neural">Neural clip (MusicGen)</option>
+          </select></div>
+        <div class="field"><label><input type="checkbox" id="g-auto" checked style="accent-color:var(--amber)"> Density from reference</label></div>
+        <div class="stat" id="neural-stat" style="align-self:center"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>BPM</label><input type="number" id="g-bpm" placeholder="ref" min="40" max="220"></div>
+        <div class="field"><label>Bars</label><input type="number" id="g-bars" value="2" min="1" max="8"></div>
+        <div class="field"><label>Density <span id="g-dv">0.5</span></label>
+          <input type="range" id="g-density" min="0" max="1" step="0.05" value="0.5"></div>
+        <div class="field"><label>Swing <span id="g-sv">0.0</span></label>
+          <input type="range" id="g-swing" min="0" max="0.6" step="0.05" value="0"></div>
+        <button class="primary" id="btn-loop">Generate loop</button>
+        <button id="btn-song">Generate song idea (~3 min)</button>
+      </div>
+      <div id="gen-head" hidden>
+        <span class="label" style="margin:0">Ideas</span>
+        <button id="btn-clear">Clear</button>
+      </div>
+      <div id="gen-out"></div>
+    </div>
+
+    <div id="results">
+      <div class="msg" id="msg">Index your library, then drop a song to see matches.</div>
+      <table id="tbl" hidden>
+        <thead><tr>
+          <th></th><th>Sample</th><th>BPM</th><th>Key</th><th>Match</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const NOTES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+
+// single shared player: clicking a playing button stops it; starting one stops the last
+const player = { audio:null, btn:null };
+function togglePlay(btn, url){
+  if(player.btn === btn && player.audio && !player.audio.paused){
+    player.audio.pause(); resetBtn(); return;
+  }
+  if(player.audio){ player.audio.pause(); resetBtn(); }
+  player.audio = new Audio(url); player.btn = btn;
+  btn.classList.add("playing"); btn.textContent = "■";
+  btn.setAttribute("aria-label","Stop");
+  player.audio.addEventListener("ended", resetBtn);
+  player.audio.play();
+}
+function resetBtn(){
+  if(player.btn){
+    player.btn.classList.remove("playing"); player.btn.textContent = "▶";
+    player.btn.setAttribute("aria-label","Play");
+  }
+  player.btn = null;
+}
+
+// ---- weights ----
+[["w-timbre","wv-t"],["w-key","wv-k"],["w-tempo","wv-p"]].forEach(([id,lbl])=>{
+  $("#"+id).addEventListener("input", e => $("#"+lbl).textContent = Number(e.target.value).toFixed(2));
+});
+const weights = () => ({
+  w_timbre:+$("#w-timbre").value, w_key:+$("#w-key").value, w_tempo:+$("#w-tempo").value
+});
+$("#btn-rematch").addEventListener("click", ()=>runMatch());
+
+// ---- indexing ----
+$("#btn-index").addEventListener("click", async ()=>{
+  const path = $("#lib-path").value.trim();
+  if(!path) return setMsg("Enter the folder path to your sample library.", true);
+  const r = await fetch("/api/index",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path})});
+  if(!r.ok) return setMsg((await r.json()).detail, true);
+  pollIndex();
+});
+async function pollIndex(){
+  const r = await fetch("/api/index/status"); const s = await r.json();
+  const prog = $("#idx-prog");
+  if(s.running){
+    prog.hidden = false; prog.max = s.total||1; prog.value = s.done;
+    $("#idx-stat").innerHTML = `Indexing <b>${s.done}</b>/${s.total} — ${s.current||""}`;
+    setTimeout(pollIndex, 800);
+  } else {
+    prog.hidden = true;
+    $("#idx-stat").innerHTML = `<b>${s.indexed}</b> samples indexed` + (s.errors?` · ${s.errors} skipped`:"");
+    loadCats();
+  }
+}
+pollIndex();
+
+// ---- library drag & drop ----
+const libDrop = $("#lib-drop");
+const libFi = document.createElement("input");
+libFi.type = "file"; libFi.multiple = true; libFi.hidden = true;
+document.body.appendChild(libFi);
+libDrop.addEventListener("click", ()=> libFi.click());
+libDrop.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" ") libFi.click(); });
+libFi.addEventListener("change", ()=>{
+  if(libFi.files.length) uploadToLibrary([...libFi.files].map(f=>({file:f, rel:f.name})));
+});
+["dragenter","dragover"].forEach(ev=>libDrop.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();libDrop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>libDrop.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();libDrop.classList.remove("over")}));
+libDrop.addEventListener("drop", async e=>{
+  const items = [...e.dataTransfer.items];
+  const entries = items.map(i=>i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if(entries.length){
+    const files = [];
+    for(const ent of entries) await walkEntry(ent, "", files);
+    uploadToLibrary(files);
+  } else if(e.dataTransfer.files.length){
+    uploadToLibrary([...e.dataTransfer.files].map(f=>({file:f, rel:f.name})));
+  }
+});
+function walkEntry(entry, prefix, out){
+  return new Promise(resolve=>{
+    if(entry.isFile){
+      entry.file(f=>{ out.push({file:f, rel:prefix + entry.name}); resolve(); }, resolve);
+    } else if(entry.isDirectory){
+      const reader = entry.createReader();
+      const readAll = () => reader.readEntries(async ents=>{
+        if(!ents.length) return resolve();
+        for(const ch of ents) await walkEntry(ch, prefix + entry.name + "/", out);
+        readAll();
+      }, resolve);
+      readAll();
+    } else resolve();
+  });
+}
+const AUDIO_RE = /\.(wav|aiff?|flac|mp3|ogg|m4a)$/i;
+async function uploadToLibrary(files){
+  files = files.filter(f=>AUDIO_RE.test(f.rel));
+  if(!files.length) return setMsg("No audio files found in the drop.", true);
+  const stat = $("#up-stat"); stat.hidden = false;
+  let sent = 0;
+  const CHUNK = 20;
+  for(let i=0; i<files.length; i+=CHUNK){
+    const batch = files.slice(i, i+CHUNK);
+    const fd = new FormData();
+    batch.forEach(f=>{ fd.append("files", f.file); fd.append("paths", f.rel); });
+    const r = await fetch("/api/library/upload",{method:"POST",body:fd});
+    if(!r.ok){ stat.textContent = "Upload failed"; return; }
+    sent += batch.length;
+    stat.innerHTML = `Uploading <b>${sent}</b>/${files.length}…`;
+  }
+  stat.innerHTML = `<b>${sent}</b> files added — indexing…`;
+  const r = await fetch("/api/library/index-managed",{method:"POST"});
+  if(r.ok) pollIndex();
+  setTimeout(()=>{ stat.hidden = true; }, 4000);
+}
+
+// ---- learned classifier ----
+async function mlStatus(){
+  const r = await fetch("/api/ml/status"); const d = await r.json();
+  $("#ml-stat").innerHTML = d.trained
+    ? `Accuracy <b>${(d.accuracy*100).toFixed(0)}%</b> on ${d.n_val} held-out · ${d.classes.length} classes`
+    : "Not trained yet";
+}
+mlStatus();
+$("#btn-train").addEventListener("click", async ()=>{
+  $("#ml-stat").textContent = "Training…";
+  const r = await fetch("/api/ml/train",{method:"POST"});
+  const d = await r.json();
+  if(!d.trained){ $("#ml-stat").textContent = d.error; return; }
+  const worst = Object.entries(d.per_class_f1).sort((a,b)=>a[1]-b[1])[0];
+  $("#ml-stat").innerHTML = `Accuracy <b>${(d.accuracy*100).toFixed(0)}%</b> · weakest: ${worst[0]} (${(worst[1]*100).toFixed(0)}%)`;
+});
+$("#btn-apply").addEventListener("click", async ()=>{
+  $("#ml-stat").textContent = "Applying…";
+  const r = await fetch("/api/ml/apply",{method:"POST"});
+  const d = await r.json();
+  $("#ml-stat").textContent = d.applied
+    ? `Re-labeled ${d.relabeled} of ${d.scanned} heuristic-labeled samples`
+    : d.error;
+  loadCats();
+});
+
+// ---- dataset export (Stage 0) ----
+async function exportStatus(){
+  const r = await fetch("/api/dataset/export/status"); const d = await r.json();
+  $("#export-stat").textContent = d.exported
+    ? `${d.clips} clips exported (${d.licensed_third_party} licensed, ${d.own_or_personal} own) · ${d.structure_records} structure records`
+    : "Not exported yet";
+}
+exportStatus();
+$("#btn-export").addEventListener("click", async ()=>{
+  $("#export-stat").textContent = "Exporting…";
+  const r = await fetch("/api/dataset/export",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({include_library:true, include_generations:true})});
+  const d = await r.json();
+  $("#export-stat").textContent = `${d.clips} clips exported (${d.licensed_third_party} licensed, ${d.own_or_personal} own) · ${d.structure_records} structure records`;
+});
+
+// ---- data acquisition ----
+$("#btn-fs").addEventListener("click", async ()=>{
+  const key = $("#fs-key").value.trim(), q = $("#fs-query").value.trim();
+  if(!key || !q){ $("#data-stat").textContent = "Need API key + query"; return; }
+  $("#data-stat").textContent = "Fetching from Freesound…";
+  const r = await fetch("/api/data/freesound",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({api_key:key, query:q, max_results:20})});
+  const d = await r.json();
+  $("#data-stat").textContent = r.ok ? `${d.saved} files saved + indexing` : d.detail;
+  if(r.ok){ pollIndex(); loadDatasets(); }
+});
+$("#btn-jm").addEventListener("click", async ()=>{
+  const id = $("#jm-id").value.trim(), q = $("#jm-query").value.trim();
+  if(!id || !q){ $("#data-stat").textContent = "Need client_id + tags"; return; }
+  $("#data-stat").textContent = "Fetching from Jamendo…";
+  const r = await fetch("/api/data/jamendo",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({client_id:id, tags:q, max_results:10})});
+  const d = await r.json();
+  $("#data-stat").textContent = r.ok ? `${d.saved} tracks saved + indexing` : d.detail;
+  if(r.ok){ pollIndex(); loadDatasets(); }
+});
+async function loadDatasets(){
+  const r = await fetch("/api/data/datasets"); const d = await r.json();
+  $("#datasets").innerHTML = d.datasets.map(x=>
+    `<div><a href="${x.url}" target="_blank" style="color:var(--teal)">${x.name}</a> — ${x.what} <i>(${x.license})</i></div>`
+  ).join("") + `<div style="margin-top:6px">Ledger: <b style="color:var(--ink)">${d.ledger.total}</b> acquired files tracked</div>`;
+}
+loadDatasets();
+
+// ---- categories ----
+async function loadCats(){
+  const r = await fetch("/api/library/categories"); const d = await r.json();
+  const el = $("#cats"); el.innerHTML = "";
+  const order = ["kick","snare","hat","perc","bass","synth","loop","song","fx","vocal","unknown"];
+  const keys = Object.keys(d).sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+  if(!keys.length){ el.innerHTML = "<span>—</span>"; return; }
+  keys.forEach(k=>{
+    const n = Object.values(d[k]).reduce((a,b)=>a+b,0);
+    el.insertAdjacentHTML("beforeend", `<div class="cat-row"><span>${k}</span><b>${n}</b></div>`);
+  });
+}
+loadCats();
+
+// ---- reference drop / URL / chips ----
+const drop = $("#drop"), fi = $("#file-input");
+drop.addEventListener("click", ()=> fi.click());
+drop.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" ") fi.click(); });
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop", e=>{ sendReferences([...e.dataTransfer.files]); });
+fi.addEventListener("change", ()=>{ sendReferences([...fi.files]); fi.value=""; });
+
+async function sendReferences(files){
+  for(const [i, file] of files.entries()){
+    setMsg(`Analyzing “${file.name}”… (${i+1}/${files.length})`);
+    const fd = new FormData(); fd.append("file", file);
+    const r = await fetch("/api/reference",{method:"POST",body:fd});
+    if(!r.ok){ setMsg((await r.json()).detail, true); continue; }
+    showReference(await r.json());
+  }
+  await loadRefs();
+  runMatch();
+}
+
+$("#btn-url").addEventListener("click", fetchUrl);
+$("#url-input").addEventListener("keydown", e=>{ if(e.key==="Enter") fetchUrl(); });
+async function fetchUrl(){
+  const url = $("#url-input").value.trim();
+  if(!url) return;
+  setMsg("Fetching audio from URL…");
+  const r = await fetch("/api/reference/url",{method:"POST",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+  if(!r.ok) return setMsg((await r.json()).detail, true);
+  $("#url-input").value = "";
+  showReference(await r.json());
+  await loadRefs();
+  runMatch();
+}
+
+function showReference(d){
+  setMsg("");
+  $("#ref-readout").classList.add("on");
+  $("#ref-name").textContent = d.filename;
+  $("#r-tempo").textContent = d.tempo;
+  $("#r-key").textContent = d.key;
+  $("#r-bright").textContent = d.brightness;
+  $("#r-perc").textContent = Math.round(d.percussive_ratio*100)+"%";
+  renderChroma(d.chroma);
+  renderStructure(d.has_spectrogram ? d.sections : null);
+}
+
+async function loadRefs(){
+  const r = await fetch("/api/references"); const d = await r.json();
+  const el = $("#ref-list"); el.innerHTML = "";
+  d.references.forEach(ref=>{
+    const chip = document.createElement("div");
+    chip.className = "ref-chip" + (ref.active ? " active":"");
+    chip.innerHTML = `<button class="play chip-play" aria-label="Play ${ref.filename}">▶</button><button class="stop chip-stop" aria-label="Stop playback">■</button><span class="nm">${ref.filename}</span>
+      <button class="x" aria-label="Remove ${ref.filename}">×</button>`;
+    chip.querySelector(".chip-play").addEventListener("click", (e)=>{
+      e.stopPropagation();
+      togglePlay(e.currentTarget, "/api/reference/audio/"+ref.id);
+    });
+    chip.querySelector(".chip-stop").addEventListener("click", (e)=>{
+      e.stopPropagation();
+      if(player.audio){ player.audio.pause(); resetBtn(); }
+    });
+    chip.addEventListener("click", async (e)=>{
+      if(e.target.classList.contains("x") || e.target.classList.contains("play") || e.target.classList.contains("stop")) return;
+      const rr = await fetch("/api/reference/select",{method:"POST",
+        headers:{"Content-Type":"application/json"},body:JSON.stringify({id:ref.id})});
+      if(rr.ok){ showReference(await rr.json()); await loadRefs(); runMatch(); }
+    });
+    chip.querySelector(".x").addEventListener("click", async ()=>{
+      await fetch("/api/reference/"+ref.id,{method:"DELETE"});
+      await loadRefs();
+      const now = await (await fetch("/api/references")).json();
+      const act = now.references.find(x=>x.active);
+      if(act) { showReference(act); runMatch(); }
+      else { $("#ref-readout").classList.remove("on"); $("#spec-wrap").classList.remove("on"); }
+    });
+    el.appendChild(chip);
+  });
+}
+loadRefs();
+
+function renderChroma(ch){
+  const el = $("#chroma"); el.innerHTML = "";
+  const max = Math.max(...ch, 0.001);
+  ch.forEach((v,i)=>{
+    const bar = document.createElement("div");
+    bar.className = "bar" + (v/max > 0.75 ? " hot":"");
+    bar.style.height = Math.max(6, (v/max)*56) + "px";
+    bar.innerHTML = `<span>${NOTES[i]}</span>`;
+    el.appendChild(bar);
+  });
+}
+
+function renderStructure(sections){
+  const wrap = $("#spec-wrap");
+  if(!sections || !sections.length){ wrap.classList.remove("on"); return; }
+  wrap.classList.add("on");
+  $("#spec-img").src = "/api/reference/spectrogram?t=" + Date.now();
+  const bar = $("#struct-bar"); bar.innerHTML = "";
+  const total = sections[sections.length-1].end - sections[0].start;
+  sections.forEach(s=>{
+    const d = document.createElement("div");
+    d.className = s.energy;
+    d.style.width = ((s.end - s.start)/total*100) + "%";
+    d.title = `${s.energy} · ${(s.end-s.start).toFixed(0)}s`;
+    bar.appendChild(d);
+  });
+}
+
+// ---- matching ----
+async function runMatch(){
+  const r = await fetch("/api/match",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({weights:weights(), limit:50})});
+  if(!r.ok) return setMsg((await r.json()).detail, true);
+  const d = await r.json();
+  renderResults(d.results);
+}
+function vuBar(score){
+  const lit = Math.round(score*10);
+  let html = '<span class="vu">';
+  for(let i=0;i<10;i++) html += `<i class="${i<lit ? "lit"+(i>=8?" top":"") : ""}"></i>`;
+  return html + "</span>";
+}
+function renderResults(rows){
+  const tb = $("#tbody"); tb.innerHTML = "";
+  if(!rows.length) return setMsg("No matches found.", false);
+  setMsg("");
+  $("#tbl").hidden = false;
+  rows.forEach(s=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td style="white-space:nowrap"><button class="play" data-id="${s.id}" aria-label="Play ${s.filename}">▶</button>
+        <button class="stop" data-id="${s.id}" aria-label="Stop playback">■</button></td>
+      <td>${s.filename}<span class="fold">${s.folder}</span></td>
+      <td class="mono">${s.tempo}</td>
+      <td class="mono">${s.key}</td>
+      <td>${vuBar(s.score)}<span class="score-num">${(s.score*100).toFixed(0)}</span></td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll(".play").forEach(btn=>{
+    btn.addEventListener("click", ()=> togglePlay(btn, "/api/audio/"+btn.dataset.id));
+  });
+  tb.querySelectorAll(".stop").forEach(btn=>{
+    btn.addEventListener("click", ()=>{ if(player.audio){ player.audio.pause(); resetBtn(); } });
+  });
+}
+
+// ---- generation controls ----
+$("#g-density").addEventListener("input", e=>$("#g-dv").textContent=(+e.target.value).toFixed(2));
+$("#g-swing").addEventListener("input", e=>$("#g-sv").textContent=(+e.target.value).toFixed(2));
+function loopBody(promptText){
+  return {
+    bpm: $("#g-bpm").value ? +$("#g-bpm").value : null,
+    bars: +$("#g-bars").value || 2,
+    density: $("#g-auto").checked ? null : +$("#g-density").value,
+    swing: +$("#g-swing").value,
+    prompt: promptText || null,
+  };
+}
+$("#btn-loop").addEventListener("click", ()=>generate("/api/generate/loop", loopBody(null)));
+$("#btn-song").addEventListener("click", ()=>{
+  const mode = $("#g-mode").value;
+  if(mode === "neural"){
+    generate("/api/generate/neural", {prompt: $("#g-prompt").value.trim() || "instrumental idea", seconds: 24, use_reference: true});
+  } else {
+    generate("/api/generate/song", {
+      bpm: $("#g-bpm").value ? +$("#g-bpm").value : null,
+      target_seconds: 180, prompt: null, mode,
+    });
+  }
+});
+
+async function neuralStatus(){
+  const r = await fetch("/api/neural/status"); const d = await r.json();
+  $("#neural-stat").textContent = d.available
+    ? `neural: ready (${d.device})${d.has_lora_adapter ? " · your LoRA loaded":""}`
+    : "neural: not installed";
+  if(!d.available){
+    [...$("#g-mode").options].forEach(o=>{ if(o.value!=="samples") o.disabled = true; });
+  }
+}
+neuralStatus();
+$("#btn-clear").addEventListener("click", ()=>{
+  if(player.audio) { player.audio.pause(); resetBtn(); }
+  $("#gen-out").innerHTML = "";
+  $("#gen-head").hidden = true;
+});
+
+// ---- console ----
+$("#btn-run").addEventListener("click", runConsole);
+$("#g-prompt").addEventListener("keydown", e=>{
+  if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); runConsole(); }
+});
+function logConsole(q, a, err){
+  const el = document.createElement("div");
+  el.className = "con-entry" + (err ? " err":"");
+  el.innerHTML = `<div class="q">› ${q}</div><div class="a">${a}</div>`;
+  $("#console-log").appendChild(el);
+  $("#console-log").scrollTop = 1e9;
+}
+async function runConsole(){
+  const text = $("#g-prompt").value.trim();
+  if(!text) return;
+  const r = await fetch("/api/prompt/plan",{method:"POST",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});
+  if(!r.ok){ logConsole(text, (await r.json()).detail, true); return; }
+  const plan = await r.json();
+  logConsole(text, plan.interpreted.join(" · "));
+  $("#g-prompt").value = "";
+  if(plan.action === "match"){
+    if(plan.weights){
+      $("#w-timbre").value = plan.weights.w_timbre; $("#wv-t").textContent = plan.weights.w_timbre.toFixed(2);
+      $("#w-key").value = plan.weights.w_key; $("#wv-k").textContent = plan.weights.w_key.toFixed(2);
+      $("#w-tempo").value = plan.weights.w_tempo; $("#wv-p").textContent = plan.weights.w_tempo.toFixed(2);
+    }
+    runMatch();
+  } else if(plan.action === "song"){
+    generate("/api/generate/song", {bpm:null, target_seconds:180, prompt:text, mode:$("#g-mode").value === "hybrid" ? "hybrid" : "samples"});
+  } else if($("#g-mode").value === "neural"){
+    generate("/api/generate/neural", {prompt:text, seconds:24, use_reference:true});
+  } else {
+    generate("/api/generate/loop", loopBody(text));
+  }
+}
+
+// ---- generation ----
+async function generate(url, body){
+  setMsg(url.includes("neural") ? "Neural generation… (first run downloads model weights, then ~1-2x realtime)" : url.includes("song") ? ($("#g-mode") && $("#g-mode").value==="hybrid" ? "Hybrid: generating neural bed, then arranging… (can take a few minutes)" : "Assembling song idea… (renders + mixes ~3 min of audio)") : "Generating loop…");
+  const r = await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok) return setMsg((await r.json()).detail, true);
+  const d = await r.json();
+  setMsg("");
+  if(d.interpreted) logConsole("(generation)", "understood: " + d.interpreted.join(" · "));
+  $("#gen-head").hidden = false;
+  const label = d.type === "neural"
+    ? `neural · ${d.duration_sec}s · ${d.model ? d.model.split("/")[1] : ""}${d.conditioned_on_reference ? " · ref-conditioned":""}`
+    : d.type === "song"
+    ? `song · ${d.bpm.toFixed(0)} bpm · ${d.duration_sec}s · seed ${d.seed}${d.neural_bed ? " · hybrid":""}`
+    : `loop · ${d.bpm.toFixed(0)} bpm · ${d.bars} bar · seed ${d.seed}`;
+  const item = document.createElement("div");
+  item.className = "gen-item";
+  const masteredBit = d.mastered_url
+    ? ` <button class="play m-play" aria-label="Play mastered version">▶M</button> <a href="${d.mastered_url}" download style="color:var(--amber)">mastered</a>`
+    : "";
+  item.innerHTML = `<button class="play" aria-label="Play generated audio">▶</button><button class="stop" aria-label="Stop playback">■</button>
+    <span>${label}</span><span class="meta">${d.file.split("/").pop()}</span>
+    <a href="${d.url}" download>download</a>${masteredBit}
+    <button class="fb up" aria-label="Like this idea">👍</button><button class="fb down" aria-label="Dislike this idea">👎</button>`;
+  item.querySelector(".play").addEventListener("click", (e)=> togglePlay(e.currentTarget, d.url));
+  item.querySelector(".stop").addEventListener("click", ()=>{ if(player.audio){ player.audio.pause(); resetBtn(); } });
+  const mp = item.querySelector(".m-play");
+  if(mp) mp.addEventListener("click", (e)=> togglePlay(e.currentTarget, d.mastered_url));
+  item.querySelectorAll(".fb").forEach(btn=>{
+    btn.addEventListener("click", async (e)=>{
+      const liked = e.currentTarget.classList.contains("up");
+      const rr = await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({idea:d, liked})});
+      if(rr.ok){
+        const st = await rr.json();
+        e.currentTarget.style.borderColor = liked ? "var(--teal)" : "var(--red)";
+        logConsole("(feedback)", `${liked?"liked":"disliked"} — ${st.rated_samples} samples now weighted`);
+      }
+    });
+  });
+  $("#gen-out").prepend(item);
+}
+
+function setMsg(text, err){
+  const m = $("#msg");
+  m.textContent = text; m.className = "msg" + (err?" err":"");
+}
+</script>
+</body>
+</html>

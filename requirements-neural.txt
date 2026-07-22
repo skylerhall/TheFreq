@@ -1,0 +1,6 @@
+# Optional neural backend (Tier 1) — ~3 GB with model weights.
+# Install:  pip install -r requirements-neural.txt
+torch>=2.2
+torchaudio>=2.2
+transformers>=4.44
+accelerate>=0.30
