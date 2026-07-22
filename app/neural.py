@@ -27,6 +27,8 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
+from .paths import DATA_ROOT
+
 import numpy as np
 
 MUSICGEN_SR = 32000
@@ -36,7 +38,7 @@ TOKENS_PER_SECOND = 50
 _state: dict = {"model": None, "processor": None, "model_id": None, "device": None,
                 "adapter": None}
 
-ADAPTER_DIR = Path.home() / ".samplematch" / "models" / "lora_adapter"
+ADAPTER_DIR = DATA_ROOT / "models" / "lora_adapter"
 
 
 def available() -> dict:

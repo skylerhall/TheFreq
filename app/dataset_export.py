@@ -37,12 +37,14 @@ import time
 import uuid
 from pathlib import Path
 
+from .paths import DATA_ROOT
+
 from . import indexer, generator
 from .analysis import Fingerprint
 
-EXPORT_DIR = Path.home() / ".samplematch" / "export"
-LICENSE_LEDGER = Path.home() / ".samplematch" / "licenses.jsonl"
-REF_STRUCTURE_LOG = Path.home() / ".samplematch" / "reference_structures.jsonl"
+EXPORT_DIR = DATA_ROOT / "export"
+LICENSE_LEDGER = DATA_ROOT / "licenses.jsonl"
+REF_STRUCTURE_LOG = DATA_ROOT / "reference_structures.jsonl"
 
 MIN_CLIP_SEC = 1.0
 MAX_CLIP_SEC = 30.0   # MusicGen's native context — no point exporting longer

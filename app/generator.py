@@ -26,6 +26,8 @@ import random
 import time
 from pathlib import Path
 
+from .paths import DATA_ROOT
+
 import numpy as np
 import librosa
 import soundfile as sf
@@ -36,8 +38,8 @@ from . import mixing
 from . import preferences
 
 SR = 44100
-OUT_DIR = Path.home() / ".samplematch" / "generated"
-DATASET = Path.home() / ".samplematch" / "dataset.jsonl"
+OUT_DIR = DATA_ROOT / "generated"
+DATASET = DATA_ROOT / "dataset.jsonl"
 
 STEPS_PER_BAR = 16
 DRUM_ROLES = ("kick", "snare", "hat", "perc")

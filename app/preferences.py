@@ -20,7 +20,9 @@ import json
 import time
 from pathlib import Path
 
-PREFS = Path.home() / ".samplematch" / "preferences.jsonl"
+from .paths import DATA_ROOT
+
+PREFS = DATA_ROOT / "preferences.jsonl"
 
 _cache = {"mtime": None, "sample_scores": {}, "density": None, "swing": None}
 

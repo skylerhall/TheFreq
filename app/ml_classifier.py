@@ -28,13 +28,15 @@ import json
 import time
 from pathlib import Path
 
+from .paths import DATA_ROOT
+
 import numpy as np
 
 from .analysis import Fingerprint
 from .classifier import _keyword_category
 from . import indexer
 
-MODEL_PATH = Path.home() / ".samplematch" / "models" / "classifier.joblib"
+MODEL_PATH = DATA_ROOT / "models" / "classifier.joblib"
 META_PATH = MODEL_PATH.with_suffix(".json")
 
 # categories the model learns (song/loop stay duration-based)

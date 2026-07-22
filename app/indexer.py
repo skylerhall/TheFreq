@@ -12,12 +12,14 @@ import sqlite3
 import threading
 from pathlib import Path
 
+from .paths import DATA_ROOT
+
 from .analysis import analyze_file, Fingerprint
 from .classifier import classify
 
 AUDIO_EXTS = {".wav", ".aiff", ".aif", ".flac", ".mp3", ".ogg", ".m4a"}
 
-DB_PATH = Path.home() / ".samplematch" / "library.db"
+DB_PATH = DATA_ROOT / "library.db"
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS samples (

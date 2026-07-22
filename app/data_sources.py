@@ -34,8 +34,10 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-DATA_DIR = Path.home() / ".samplematch" / "acquired"
-LEDGER = Path.home() / ".samplematch" / "licenses.jsonl"
+from .paths import DATA_ROOT
+
+DATA_DIR = DATA_ROOT / "acquired"
+LEDGER = DATA_ROOT / "licenses.jsonl"
 
 SAFE_LICENSES = {
     "Creative Commons 0", "CC0", "cc0",

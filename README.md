@@ -60,6 +60,47 @@ Open http://127.0.0.1:8000
 MP3/M4A decoding requires ffmpeg on your PATH (`brew install ffmpeg` /
 `apt install ffmpeg`). WAV/AIFF/FLAC work out of the box.
 
+## Deploying to Railway (cloud, multi-user)
+
+This is optional — the app is a full local desktop tool by default (see
+Install above). Deploy to Railway if you want a shared instance
+reachable from a browser instead.
+
+**Read this first — what changes in the cloud:**
+- The "index by folder path" field won't work (there's no local
+  filesystem to point at). Use the drag-and-drop library upload instead
+  — it works identically over the network.
+- Storage is ephemeral without a volume. Add one in Railway (Settings →
+  Volumes, mount at `/data`) and set the `DATA_DIR=/data` environment
+  variable, or your library/generations vanish on every redeploy.
+- The neural backend (MusicGen) is excluded from the Docker build by
+  default — it's large and RAM-hungry for typical Railway plans. Samples
+  mode works fully without it.
+
+**Push to GitHub:**
+```bash
+cd thefreq
+git init
+git add .
+git commit -m "The Freq"
+git branch -M main
+git remote add origin https://github.com/<your-username>/<repo-name>.git
+git push -u origin main
+```
+
+**Deploy on Railway:**
+1. railway.app → New Project → Deploy from GitHub repo → select the repo.
+   Railway detects `Dockerfile` and `railway.json` automatically.
+2. Settings → Volumes → add a volume mounted at `/data`.
+3. Variables → add `DATA_DIR` = `/data`.
+4. Deploy. Railway assigns a public URL and injects `PORT` automatically
+   — `server.py` reads it, no config needed there.
+
+Files involved: `Dockerfile` (build), `railway.json` (Railway config),
+`server.py` (cloud entrypoint — binds `0.0.0.0:$PORT`, no browser
+auto-open, unlike the desktop `launcher.py`), `app/paths.py` (resolves
+`DATA_DIR` if set, else falls back to `~/.samplematch` for local use).
+
 ## Learned classifier
 
 The sidebar's "Learned classifier" panel trains a model on your own

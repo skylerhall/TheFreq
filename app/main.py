@@ -19,6 +19,8 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+from .paths import DATA_ROOT
+
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -33,9 +35,9 @@ from .prompt import parse_prompt, parse_intent
 app = FastAPI(title="The Freq")
 
 STATIC_DIR = Path(__file__).parent / "static"
-MANAGED_LIB = Path.home() / ".samplematch" / "library"
+MANAGED_LIB = DATA_ROOT / "library"
 SPEC_DIR = Path(tempfile.gettempdir()) / "samplematch_specs"
-REF_DIR = Path.home() / ".samplematch" / "references"
+REF_DIR = DATA_ROOT / "references"
 
 # ---- reference registry (session-scoped) ----
 # id -> {"fp": Fingerprint, "name": str, "structure": dict|None, "png": str|None}
